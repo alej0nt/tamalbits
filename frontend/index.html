@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TamalBank – Gestión de Saldo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0d0f14;
+  --surface: #161920;
+  --border:  #252830;
+  --accent:  #f5c518;
+  --accent2: #e05a2b;
+  --text:    #e8eaf0;
+  --muted:   #6b7280;
+  --green:   #22c55e;
+  --red:     #ef4444;
+  --radius:  12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+/* ── NAV ── */
+nav {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+nav .logo {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+  margin-right: auto;
+}
+nav button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+  padding: .4rem .8rem;
+  border-radius: 6px;
+  transition: all .2s;
+}
+nav button.active, nav button:hover { color: var(--accent); background: rgba(245,197,24,.08); }
+
+/* ── LAYOUT ── */
+main { padding: 2rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+/* ── SECTIONS ── */
+section { display: none; }
+section.active { display: block; }
+
+/* ── PERSON BAR ── */
+#person-bar {
+  display: flex;
+  gap: .75rem;
+  margin-bottom: 2rem;
+  align-items: center;
+}
+#person-bar input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: .95rem;
+  padding: .65rem 1rem;
+}
+#person-bar input:focus { outline: none; border-color: var(--accent); }
+
+/* ── STAT CARDS ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+}
+.card .label {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: .4rem;
+}
+.card .value {
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-family: 'DM Mono', monospace;
+}
+.card.accent-card { border-color: var(--accent); }
+.card.accent-card .value { color: var(--accent); }
+.card.tamal-card  { border-color: var(--accent2); }
+.card.tamal-card  .value { color: var(--accent2); }
+
+/* ── EXPENSES TABLE ── */
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+thead th {
+  text-align: left;
+  padding: .6rem 1rem;
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+tbody tr:hover { background: var(--surface); }
+tbody td { padding: .75rem 1rem; }
+.badge {
+  display: inline-block;
+  padding: .2rem .55rem;
+  border-radius: 4px;
+  font-size: .72rem;
+  font-family: 'DM Mono', monospace;
+  background: rgba(255,255,255,.06);
+  color: var(--muted);
+}
+.badge.alimentacion { color: #f59e0b; background: rgba(245,158,11,.12); }
+.badge.transporte   { color: #60a5fa; background: rgba(96,165,250,.12); }
+.badge.servicios    { color: #a78bfa; background: rgba(167,139,250,.12); }
+.badge.entretenimiento { color: #f472b6; background: rgba(244,114,182,.12); }
+.badge.salud        { color: #34d399; background: rgba(52,211,153,.12); }
+.badge.otros        { color: var(--muted); }
+
+/* ── CATEGORY FILTER ── */
+.cat-filter {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.cat-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'Syne', sans-serif;
+  font-size: .78rem;
+  font-weight: 700;
+  padding: .35rem .85rem;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: all .2s;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.cat-btn:hover, .cat-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(245,197,24,.08);
+}
+
+/* ── PRODUCTS GRID ── */
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.product-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.product-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.product-card.selected {
+  border-color: var(--accent);
+  background: rgba(245,197,24,.06);
+  box-shadow: 0 0 0 2px rgba(245,197,24,.3);
+}
+
+/* image area */
+.product-card .p-img {
+  width: 100%;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.2rem;
+  background: linear-gradient(135deg, rgba(255,255,255,.03) 0%, rgba(255,255,255,.07) 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.product-card .p-img::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 60%, rgba(245,197,24,.08) 0%, transparent 70%);
+}
+.product-card.selected .p-img::before {
+  background: radial-gradient(circle at 50% 60%, rgba(245,197,24,.18) 0%, transparent 70%);
+}
+
+.product-card .p-body { padding: .9rem 1rem 1rem; }
+.product-card .p-name { font-weight: 700; margin-bottom: .3rem; font-size: .92rem; }
+.product-card .p-price {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.product-card .p-cat {
+  font-size: .7rem;
+  color: var(--muted);
+  margin-top: .25rem;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.tamal-flag {
+  position: absolute;
+  top: .5rem;
+  right: .5rem;
+  font-size: .6rem;
+  background: var(--accent2);
+  color: #fff;
+  border-radius: 4px;
+  padding: .15rem .45rem;
+  font-weight: 700;
+  letter-spacing: .3px;
+  z-index: 1;
+}
+
+/* ── FORM ── */
+.expense-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+}
+.expense-form h3 { margin-bottom: 1rem; font-size: 1rem; color: var(--muted); }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: .35rem; text-transform: uppercase; letter-spacing: .8px; }
+.field input, .field textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: .9rem;
+  padding: .65rem 1rem;
+}
+.field input:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+textarea { resize: vertical; min-height: 70px; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .7rem 1.4rem;
+  border-radius: 8px;
+  border: none;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-primary { background: var(--accent); color: #0d0f14; }
+.btn-primary:hover { background: #ffd34a; }
+.btn-primary:disabled { background: #3a3700; color: #6b5e00; cursor: not-allowed; }
+.btn-sm { padding: .4rem .9rem; font-size: .82rem; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  padding: .9rem 1.4rem;
+  border-radius: var(--radius);
+  font-size: .9rem;
+  font-weight: 700;
+  transform: translateY(120%);
+  transition: transform .3s ease;
+  z-index: 100;
+}
+#toast.show { transform: translateY(0); }
+#toast.ok  { background: var(--green); color: #fff; }
+#toast.err { background: var(--red);   color: #fff; }
+
+/* ── SECTION TITLE ── */
+.sec-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 1.25rem; }
+.sec-title span { color: var(--accent); }
+
+#empty-msg { color: var(--muted); text-align: center; padding: 3rem; font-size: .9rem; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🫘 TamalBank</div>
+  <button onclick="show('dashboard')" class="active" id="nav-dashboard">Dashboard</button>
+  <button onclick="show('buy')"       id="nav-buy">Comprar</button>
+</nav>
+
+<main>
+
+  <div id="person-bar">
+    <input id="person-id" type="text" placeholder="ID de persona (ej: user1)" value="user1">
+    <button class="btn btn-primary btn-sm" onclick="loadDashboard()">Cargar</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="active">
+    <div class="stats">
+      <div class="card accent-card">
+        <div class="label">Saldo disponible</div>
+        <div class="value" id="stat-balance">—</div>
+      </div>
+      <div class="card tamal-card">
+        <div class="label">Tamalbits 🌽</div>
+        <div class="value" id="stat-tamalbits">—</div>
+      </div>
+      <div class="card">
+        <div class="label">Total gastado</div>
+        <div class="value" id="stat-total">—</div>
+      </div>
+    </div>
+
+    <div class="sec-title">Historial de <span>gastos</span></div>
+    <table id="exp-table">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Categoría</th>
+          <th>Monto</th>
+          <th>Tamalbits</th>
+          <th>Descripción</th>
+          <th>Fecha</th>
+        </tr>
+      </thead>
+      <tbody id="exp-body"></tbody>
+    </table>
+    <div id="empty-msg" style="display:none">Sin gastos registrados aún.</div>
+  </section>
+
+  <!-- BUY -->
+  <section id="buy">
+    <div class="sec-title">Elige un <span>producto</span></div>
+
+    <div class="cat-filter" id="cat-filter"></div>
+
+    <div class="products-grid" id="products-grid"></div>
+
+    <div class="expense-form" id="expense-form" style="display:none">
+      <h3>Confirmar gasto</h3>
+      <div class="field">
+        <label>Producto seleccionado</label>
+        <input id="f-product" readonly>
+      </div>
+      <div class="field">
+        <label>Monto</label>
+        <input id="f-amount" readonly>
+      </div>
+      <div class="field">
+        <label>Descripción (opcional)</label>
+        <textarea id="f-desc" placeholder="Ej: almuerzo con compañeros..."></textarea>
+      </div>
+      <button class="btn btn-primary" id="btn-pay" onclick="submitExpense()">Pagar</button>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+const API = '/api';
+let selectedProduct = null;
+let allProducts = [];
+let activeCategory = 'todos';
+
+// ── EMOJI MAP ────────────────────────────────────────
+const EMOJI_MAP = {
+  // por nombre exacto (lowercase)
+  'orejas de pollo':   '🍗',
+  'bandeja paisa':     '🍱',
+  'bus urbano':        '🚌',
+  'taxi':              '🚕',
+  'agua potable':      '💧',
+  'internet mensual':  '📡',
+  'mercado semanal':   '🛒',
+  'recarga celular':   '📱',
+  'café':              '☕',
+  'pizza':             '🍕',
+  'cerveza':           '🍺',
+  'gym mensual':       '💪',
+  'uber':              '🚗',
+  'gasolina':          '⛽',
+  'medicamentos':      '💊',
+  'netflix':           '🎬',
+  'streaming':         '🎬',
+  'ropa':              '👕',
+  'empanadas':         '🥟',
+  'arepas':            '🫓',
+  'jugo natural':      '🥤',
+  'almuerzo':          '🍽️',
+  'parqueadero':       '🅿️',
+  'metro':             '🚇',
+  'cine':              '🎭',
+  'libro':             '📚',
+  'barbería':          '💈',
+  'lavandería':        '👕',
+  'electricidad':      '⚡',
+  'gas natural':       '🔥',
+  'seguro médico':     '🏥',
+  'odontología':       '🦷',
+  'videojuego':        '🎮',
+  'suscripción':       '📦',
+};
+
+// fallback por categoría
+const CAT_EMOJI = {
+  alimentacion:    '🍴',
+  transporte:      '🚍',
+  servicios:       '🔧',
+  entretenimiento: '🎉',
+  salud:           '❤️',
+  otros:           '📦',
+};
+
+function getEmoji(name, category) {
+  const key = name.toLowerCase().trim();
+  // coincidencia exacta
+  if (EMOJI_MAP[key]) return EMOJI_MAP[key];
+  // coincidencia parcial
+  for (const [k, v] of Object.entries(EMOJI_MAP)) {
+    if (key.includes(k) || k.includes(key)) return v;
+  }
+  return CAT_EMOJI[category] || '📦';
+}
+
+// ── UTILS ────────────────────────────────────────────
+function fmt(n) { return '$' + parseFloat(n).toFixed(2); }
+function fmtDate(s) { return new Date(s).toLocaleDateString('es-CO', { day:'2-digit', month:'short', year:'numeric' }); }
+
+function toast(msg, ok = true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (ok ? 'ok' : 'err');
+  setTimeout(() => t.className = '', 3000);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json();
+}
+
+function show(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'buy') loadProducts();
+}
+
+// ── DASHBOARD ────────────────────────────────────────
+async function loadDashboard() {
+  const pid = document.getElementById('person-id').value.trim();
+  if (!pid) return toast('Ingresa un ID de persona', false);
+
+  try {
+    const [bal, tamRes, exps] = await Promise.all([
+      api(`/balance.php?person_id=${pid}`),
+      api(`/tamalbits.php?person_id=${pid}`),
+      api(`/expenses.php?person_id=${pid}`),
+    ]);
+
+    if (bal.error) return toast('Error saldo: ' + bal.error, false);
+
+    const balance = bal.balance ?? bal.saldo ?? bal.currentBalance ?? 0;
+    document.getElementById('stat-balance').textContent   = fmt(balance);
+    document.getElementById('stat-tamalbits').textContent = tamRes.total ?? 0;
+
+    const tbody   = document.getElementById('exp-body');
+    const emptyEl = document.getElementById('empty-msg');
+    tbody.innerHTML = '';
+
+    if (!Array.isArray(exps) || !exps.length) {
+      emptyEl.style.display = 'block';
+      document.getElementById('stat-total').textContent = fmt(0);
+      return;
+    }
+    emptyEl.style.display = 'none';
+
+    let total = 0;
+    exps.forEach(e => {
+      total += parseFloat(e.amount);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${getEmoji(e.product_name, e.category)} ${e.product_name}</strong></td>
+        <td><span class="badge ${e.category}">${e.category}</span></td>
+        <td style="font-family:'DM Mono',monospace">${fmt(e.amount)}</td>
+        <td style="color:var(--accent2);font-weight:700">${e.tamalbits_earned > 0 ? '🌽 ' + e.tamalbits_earned : '—'}</td>
+        <td style="color:var(--muted);font-size:.82rem">${e.description || '—'}</td>
+        <td style="color:var(--muted);font-size:.82rem">${fmtDate(e.created_at)}</td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById('stat-total').textContent = fmt(total);
+  } catch (e) {
+    toast('Error de conexión con el servidor', false);
+    console.error(e);
+  }
+}
+
+// ── PRODUCTS ─────────────────────────────────────────
+async function loadProducts() {
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = '<p style="color:var(--muted);padding:1rem">Cargando...</p>';
+
+  allProducts = await api('/products.php');
+  activeCategory = 'todos';
+  buildCategoryFilter();
+  renderProducts();
+}
+
+function buildCategoryFilter() {
+  const cats = ['todos', ...new Set(allProducts.map(p => p.category))];
+  const bar = document.getElementById('cat-filter');
+  bar.innerHTML = '';
+  cats.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat === 'todos' ? ' active' : '');
+    btn.textContent = cat.charAt(0).toUpperCase() + cat.slice(1);
+    btn.onclick = () => {
+      activeCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderProducts();
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function renderProducts() {
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = '';
+  const filtered = activeCategory === 'todos'
+    ? allProducts
+    : allProducts.filter(p => p.category === activeCategory);
+
+  filtered.forEach(p => {
+    const emoji = getEmoji(p.name, p.category);
+    const div = document.createElement('div');
+    div.className = 'product-card';
+    div.dataset.id = p.id;
+    div.innerHTML = `
+      ${p.is_chicken_ears == 1 ? '<span class="tamal-flag">🌽 Tamalbit</span>' : ''}
+      <div class="p-img">${emoji}</div>
+      <div class="p-body">
+        <div class="p-name">${p.name}</div>
+        <div class="p-price">${fmt(p.price)}</div>
+        <div class="p-cat">${p.category}</div>
+      </div>`;
+    div.onclick = () => selectProduct(p, div);
+    grid.appendChild(div);
+  });
+}
+
+function selectProduct(p, el) {
+  document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedProduct = p;
+  document.getElementById('f-product').value = p.name;
+  document.getElementById('f-amount').value  = fmt(p.price);
+  document.getElementById('f-desc').value    = '';
+  document.getElementById('expense-form').style.display = 'block';
+  document.getElementById('expense-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── EXPENSE ──────────────────────────────────────────
+async function submitExpense() {
+  if (!selectedProduct) return;
+  const pid = document.getElementById('person-id').value.trim();
+  if (!pid) return toast('Ingresa un ID de persona', false);
+
+  const btn = document.getElementById('btn-pay');
+  btn.disabled = true;
+  btn.textContent = 'Procesando...';
+
+  try {
+    const res = await api('/expense.php', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_id:   pid,
+        product_id:  selectedProduct.id,
+        description: document.getElementById('f-desc').value,
+      })
+    });
+
+    if (res.success) {
+      const msg = res.tamalbits_earned > 0
+        ? `✅ Pago exitoso. +${res.tamalbits_earned} Tamalbit(s) 🌽`
+        : '✅ Pago registrado correctamente';
+      toast(msg, true);
+      document.getElementById('expense-form').style.display = 'none';
+      selectedProduct = null;
+      document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+    } else {
+      toast(res.error || 'Error al procesar el pago', false);
+    }
+  } catch {
+    toast('Error de conexión', false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Pagar';
+  }
+}
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>

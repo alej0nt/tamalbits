@@ -1,0 +1,37 @@
+services:
+  db:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: taller7
+    volumes:
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-psecret"]
+      interval: 5s
+      retries: 10
+
+  php:
+    image: php:8.2-apache
+    volumes:
+      - ./backend:/var/www/html/api
+      - ./frontend:/var/www/html
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: taller7
+      DB_USER: root
+      DB_PASS: secret
+      BANK_API: http://host.docker.internal:8083
+    command: >
+      bash -c "apt-get update -qq &&
+               apt-get install -y libcurl4-openssl-dev &&
+               docker-php-ext-install mysqli pdo pdo_mysql curl &&
+               a2enmod rewrite &&
+               apache2-foreground"
